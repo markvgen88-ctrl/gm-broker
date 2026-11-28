@@ -102,11 +102,24 @@ import type { QuestionnaireGraph } from "@/types/questionnaire";
  * f_arrest_3, f_arrest_4), затем прежний следующий шаг (сумма кредита).
  * Ветки ИП и ООО в этой версии карты не менялись.
  *
+ * Правка 29.11.2026 (фильтр перед отправкой анкеты физлица): после последнего
+ * вопроса цепочки («Напишите цель кредитования», f_loan_purpose_1…5) анкета
+ * проверяется (lib/individualScreening.ts). Если есть стоп-фактор — действующая
+ * просрочка, просрочка за последние 12 месяцев, арест банковских счетов приставом
+ * или арест на регистрационные действия с недвижимостью — И критический стоп-фактор по
+ * недвижимости (в залоге, несовершеннолетние в долях, арест на регистрационные
+ * действия, близкие не согласны дать залог, недвижимости нет), вместо соглашения
+ * открывается экран отказа f_filter_decline с причинами, заявка не отправляется.
+ * Без стоп-факторов анкета проходит как раньше (отказов по недвижимости нет).
+ *
  * id узлов — смысловые (для читаемости кода): {ветка}_{вопрос}[_{номер}],
  * номер добавляется, только если в ветке несколько экземпляров одного и
  * того же вопроса (как в исходной карте).
  */
 export const START_NODE_ID = "start";
+
+/** Экран отказа после проверки анкеты физлица (см. lib/individualScreening.ts). */
+export const FILTER_DECLINE_ID = "f_filter_decline";
 
 export const questionnaireGraph: QuestionnaireGraph = {
   // ==========================================================
@@ -421,6 +434,7 @@ export const questionnaireGraph: QuestionnaireGraph = {
     inputType: "text",
     question: "Напишите цель кредитования",
     placeholder: "Например: развитие бизнеса, покупка недвижимости, рефинансирование",
+    screening: { declineNext: FILTER_DECLINE_ID },
     next: "f_agreement_1",
   },
 
@@ -648,6 +662,7 @@ export const questionnaireGraph: QuestionnaireGraph = {
     inputType: "text",
     question: "Напишите цель кредитования",
     placeholder: "Например: развитие бизнеса, покупка недвижимости, рефинансирование",
+    screening: { declineNext: FILTER_DECLINE_ID },
     next: "f_agreement_2",
   },
 
@@ -881,6 +896,7 @@ export const questionnaireGraph: QuestionnaireGraph = {
     inputType: "text",
     question: "Напишите цель кредитования",
     placeholder: "Например: развитие бизнеса, покупка недвижимости, рефинансирование",
+    screening: { declineNext: FILTER_DECLINE_ID },
     next: "f_agreement_3",
   },
 
@@ -1114,6 +1130,7 @@ export const questionnaireGraph: QuestionnaireGraph = {
     inputType: "text",
     question: "Напишите цель кредитования",
     placeholder: "Например: развитие бизнеса, покупка недвижимости, рефинансирование",
+    screening: { declineNext: FILTER_DECLINE_ID },
     next: "f_agreement_4",
   },
 
@@ -1314,6 +1331,7 @@ export const questionnaireGraph: QuestionnaireGraph = {
     inputType: "text",
     question: "Напишите цель кредитования",
     placeholder: "Например: развитие бизнеса, покупка недвижимости, рефинансирование",
+    screening: { declineNext: FILTER_DECLINE_ID },
     next: "f_agreement_5",
   },
 
@@ -1494,6 +1512,16 @@ export const questionnaireGraph: QuestionnaireGraph = {
     message: "Мы работаем с суммами кредита от {minLoanAmount} ₽.",
     hint: "Если ваша потребность изменится, возвращайтесь, будем рады помочь. Спасибо, что обратились!",
     showLegalLink: false,
+  },
+
+  // Отказ по итогам проверки анкеты физлица: стоп-фактор (просрочка или арест счетов) +
+  // критический стоп-фактор по недвижимости. Причины подставляются при показе из ответов
+  // клиента (Wizard.tsx → DeclineStep), здесь — общий текст.
+  [FILTER_DECLINE_ID]: {
+    id: FILTER_DECLINE_ID,
+    kind: "decline",
+    message: "К сожалению, сейчас мы не сможем взять вашу заявку в работу.",
+    hint: "Если ситуация изменится, например снимут арест или закроют ипотеку, пройдите опрос заново.",
   },
 
   ip_decline: {

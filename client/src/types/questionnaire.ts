@@ -104,6 +104,14 @@ export interface InputNode extends BaseNode {
     setting?: "minLoanAmount";
     next: string;
   };
+  /**
+   * Проверка анкеты физлица перед отправкой (lib/individualScreening.ts). Ставится на
+   * последний вопрос цепочки: после ответа анализируются все ответы, и при стоп-факторах
+   * вместо next открывается экран отказа declineNext с описанием причины.
+   */
+  screening?: {
+    declineNext: string;
+  };
   /** Следующий узел в обычном сценарии. */
   next: string;
   /**

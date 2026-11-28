@@ -9,9 +9,13 @@ interface DeclineStepProps {
   onBack: () => void;
   onReset: () => void;
   canGoBack: boolean;
+  /** Вступление перед списком причин (необязательно). */
+  reasonsIntro?: string;
+  /** Причины отказа списком — формируются из ответов клиента (lib/individualScreening.ts). */
+  reasons?: string[];
 }
 
-export function DeclineStep({ node, onBack, onReset, canGoBack }: DeclineStepProps) {
+export function DeclineStep({ node, onBack, onReset, canGoBack, reasonsIntro, reasons }: DeclineStepProps) {
   const goToSection = useSectionNavigate();
   return (
     <motion.div
@@ -26,6 +30,19 @@ export function DeclineStep({ node, onBack, onReset, canGoBack }: DeclineStepPro
       <h3 className="font-display text-xl font-semibold leading-snug text-silver md:text-2xl">
         {node.message}
       </h3>
+      {reasons && reasons.length > 0 && (
+        <div className="mt-5 max-w-md text-left">
+          {reasonsIntro && <p className="text-sm leading-relaxed text-silver md:text-base">{reasonsIntro}</p>}
+          <ul className="mt-3 flex flex-col gap-2 text-sm leading-relaxed text-metal md:text-base">
+            {reasons.map((r) => (
+              <li key={r} className="flex gap-3">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
+                {r.charAt(0).toUpperCase() + r.slice(1)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {node.hint && (
         <p className="mt-4 max-w-md text-sm leading-relaxed text-metal md:text-base">{node.hint}</p>
       )}

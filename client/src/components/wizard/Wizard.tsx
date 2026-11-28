@@ -11,6 +11,8 @@ import { SuccessScreen } from "@/components/wizard/SuccessScreen";
 import { useWizard } from "@/hooks/useWizard";
 import { submitApplication } from "@/lib/api";
 import { isKanikulyAgeOk } from "@/lib/kanikuly";
+import { screenIndividual } from "@/lib/individualScreening";
+import { FILTER_DECLINE_ID } from "@/data/questionnaire";
 import { applySurveySettings, useSurveySettings } from "@/lib/surveySettings";
 import type { AnswersState } from "@/types/questionnaire";
 import { normalizeTelegram } from "@/lib/telegram";
@@ -20,6 +22,15 @@ const slideVariants = {
   center: { opacity: 1, x: 0 },
   exit: (direction: 1 | -1) => ({ opacity: 0, x: direction * -32 }),
 };
+
+/** Причины отказа на экране после проверки анкеты физлица: берём из уже данных ответов. */
+function declineDetails(answers: AnswersState): { reasonsIntro: string; reasons: string[] } {
+  const { stopFactors, reasons } = screenIndividual(answers);
+  return {
+    reasonsIntro: `В вашей анкете есть ${stopFactors.length > 1 ? "стоп-факторы" : "стоп-фактор"}: ${stopFactors.join(", ")}. В такой ситуации кредит возможен только под залог подходящей недвижимости, а в вашем случае не подходит следующее:`,
+    reasons,
+  };
+}
 
 export function Wizard() {
   const wizard = useWizard();
@@ -121,7 +132,15 @@ export function Wizard() {
                           <InputStep
                             node={currentNode}
                             defaultValue={wizard.answers[currentNode.field]}
-                            onAnswer={(value, next) => wizard.goNext(currentNode.field, value, next)}
+                            onAnswer={(value, next) => {
+                              // Фильтр перед отправкой анкеты: стоп-фактор (просрочка / арест счетов) + проблема с залогом → отказ.
+                              const verdict = currentNode.screening ? screenIndividual(wizard.routeAnswers) : null;
+                              wizard.goNext(
+                                currentNode.field,
+                                value,
+                                verdict?.declined && currentNode.screening ? currentNode.screening.declineNext : next
+                              );
+                            }}
                             onBack={wizard.goBack}
                             canGoBack={wizard.canGoBack}
                           />
@@ -149,6 +168,7 @@ export function Wizard() {
                             onBack={wizard.goBack}
                             onReset={handleReset}
                             canGoBack={wizard.canGoBack}
+                            {...(currentNode.id === FILTER_DECLINE_ID ? declineDetails(wizard.routeAnswers) : {})}
                           />
                         )}
                       </motion.div>

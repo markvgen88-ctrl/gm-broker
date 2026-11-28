@@ -23,6 +23,7 @@ function nextIdsOf(node: QuestionNode): string[] {
     const ids = [node.next];
     if (node.dateBranch) ids.push(node.dateBranch.belowNext);
     if (node.belowMin) ids.push(node.belowMin.next);
+    if (node.screening) ids.push(node.screening.declineNext);
     return ids;
   }
   if (node.kind === "agreement") return [node.next];
