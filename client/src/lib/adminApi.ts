@@ -401,3 +401,29 @@ export async function addServiceRequestComment(id: number, text: string): Promis
 export async function deleteServiceRequest(id: number): Promise<void> {
   await adminFetch(`/service-requests/${id}`, { method: "DELETE" });
 }
+
+/** Счётчик отказов фильтра перед отправкой анкеты и оценка экономии (дашборд CRM). */
+export interface ScreeningStats {
+  total: number;
+  last7Days: number;
+  last30Days: number;
+  /** С какой даты ведётся счёт (первый записанный отказ), ISO. null — отказов пока нет. */
+  since: string | null;
+  stopFactors: { label: string; count: number }[];
+  reasons: { label: string; count: number }[];
+  /** Стоимость обработки одной заявки, ₽ (0 — не задана). */
+  leadCost: number;
+}
+
+export async function fetchScreeningStats(): Promise<ScreeningStats> {
+  const data = await adminFetch<{ stats: ScreeningStats }>("/screening-stats", { cache: "no-store" });
+  return data.stats;
+}
+
+export async function saveLeadCost(leadCost: number): Promise<ScreeningStats> {
+  const data = await adminFetch<{ stats: ScreeningStats }>("/screening-stats/lead-cost", {
+    method: "PUT",
+    body: JSON.stringify({ leadCost }),
+  });
+  return data.stats;
+}

@@ -30,6 +30,7 @@ import {
   updateEmailTemplate,
 } from "../db/emailTemplates.js";
 import { MAX_LOAN_AMOUNT_SETTING, getSurveySettings, setMinLoanAmount } from "../db/surveySettings.js";
+import { MAX_LEAD_COST, getScreeningStats, setLeadCost } from "../db/screeningDeclines.js";
 import { sendEmailToClient } from "../services/email.js";
 import type { ClientEmailAttachment } from "../services/email.js";
 import {
@@ -441,6 +442,32 @@ adminRouter.put("/survey-settings", async (req: Request, res: Response) => {
   }
   await setMinLoanAmount(parsed.data.minLoanAmount);
   res.json({ success: true, settings: await getSurveySettings() });
+});
+
+// ---------------------------------------------------------------------------
+// Счётчик отказов фильтра перед отправкой анкеты и оценка экономии (дашборд CRM).
+// ---------------------------------------------------------------------------
+
+adminRouter.get("/screening-stats", async (_req: Request, res: Response) => {
+  res.json({ success: true, stats: await getScreeningStats() });
+});
+
+adminRouter.put("/screening-stats/lead-cost", async (req: Request, res: Response) => {
+  const parsed = z
+    .object({
+      leadCost: z
+        .number({ error: "Введите число" })
+        .int("Сумма должна быть целым числом")
+        .min(0, "Сумма не может быть отрицательной")
+        .max(MAX_LEAD_COST, "Слишком большая сумма"),
+    })
+    .safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ success: false, message: parsed.error.issues[0]?.message ?? "Проверьте значение" });
+    return;
+  }
+  await setLeadCost(parsed.data.leadCost);
+  res.json({ success: true, stats: await getScreeningStats() });
 });
 
 adminRouter.post("/applications/:id/contracts", async (req: Request, res: Response) => {

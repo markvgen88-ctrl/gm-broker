@@ -66,3 +66,12 @@ export const adminMessageRateLimiter = rateLimit({
     message: "Слишком много писем за короткое время. Подождите несколько минут.",
   },
 });
+
+/** Лимит на сообщения о фильтре-отказе (счётчик в CRM): 10 за 10 минут с одного IP. */
+export const screeningDeclineRateLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false },
+});

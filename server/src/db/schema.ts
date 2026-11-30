@@ -137,6 +137,17 @@ export async function ensureSchema(): Promise<void> {
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
       );
+
+      -- Отказы фильтра перед отправкой анкеты (стоп-факторы + проблемы с залогом).
+      -- Анонимные: контактов клиент ещё не оставлял. Нужны для счётчика в CRM.
+      CREATE TABLE IF NOT EXISTS screening_declines (
+        id SERIAL PRIMARY KEY,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        visitor_id TEXT,
+        stop_factors JSONB NOT NULL DEFAULT '[]'::jsonb,
+        reasons JSONB NOT NULL DEFAULT '[]'::jsonb
+      );
+      CREATE INDEX IF NOT EXISTS idx_screening_declines_created_at ON screening_declines (created_at DESC);
     `);
     await seedEmailDefaults();
     console.log("[db] Схема CRM проверена/создана.");

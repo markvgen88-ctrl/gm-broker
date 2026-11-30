@@ -103,3 +103,32 @@ export async function submitServiceRequest(payload: ServiceRequestPayload): Prom
     throw new Error(data?.message ?? "Не удалось отправить заявку. Попробуйте ещё раз.");
   }
 }
+
+const VISITOR_KEY = "gm_visitor_id";
+
+/** Случайный анонимный id браузера: нужен только затем, чтобы не считать один и тот же отказ несколько раз. */
+function getVisitorId(): string | undefined {
+  try {
+    let id = localStorage.getItem(VISITOR_KEY);
+    if (!id) {
+      id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem(VISITOR_KEY, id);
+    }
+    return id;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Сообщает серверу, что клиент получил отказ фильтра (стоп-фактор + проблема с залогом):
+ * из этого строится счётчик в CRM. Без персональных данных; ошибки глушим — клиенту это не важно.
+ */
+export function reportScreeningDecline(stopFactors: string[], reasons: string[]): void {
+  void fetch(`${API_BASE_URL}/screening-decline`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ visitorId: getVisitorId(), stopFactors, reasons }),
+    keepalive: true,
+  }).catch(() => {});
+}

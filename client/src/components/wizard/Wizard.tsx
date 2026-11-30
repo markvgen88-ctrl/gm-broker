@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { HiOutlineClock, HiOutlineLockClosed } from "react-icons/hi";
 import { ProgressBar } from "@/components/wizard/ProgressBar";
@@ -9,7 +9,7 @@ import { AgreementStep } from "@/components/wizard/AgreementStep";
 import { DeclineStep } from "@/components/wizard/DeclineStep";
 import { SuccessScreen } from "@/components/wizard/SuccessScreen";
 import { useWizard } from "@/hooks/useWizard";
-import { submitApplication } from "@/lib/api";
+import { reportScreeningDecline, submitApplication } from "@/lib/api";
 import { isKanikulyAgeOk } from "@/lib/kanikuly";
 import { screenIndividual } from "@/lib/individualScreening";
 import { FILTER_DECLINE_ID } from "@/data/questionnaire";
@@ -39,6 +39,16 @@ export function Wizard() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+
+  // Счётчик для CRM: когда клиент увидел отказ фильтра, сообщаем об этом серверу (анонимно).
+  // Повторные показы при «Назад»/«Вперёд» сервер отсекает сам (тот же отказ за 24 часа не пишется).
+  const declineShown = wizard.currentNode.id === FILTER_DECLINE_ID;
+  useEffect(() => {
+    if (!declineShown) return;
+    const { stopFactors, reasons } = screenIndividual(wizard.routeAnswers);
+    if (stopFactors.length > 0) reportScreeningDecline(stopFactors, reasons);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [declineShown]);
 
   const handleFinalSubmit = async (values: FinalFormValues) => {
     setSubmitting(true);

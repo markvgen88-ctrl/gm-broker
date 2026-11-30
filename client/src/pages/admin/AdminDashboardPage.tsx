@@ -6,6 +6,7 @@ import { LastCommentIndicator } from "@/components/admin/LastCommentIndicator";
 import { DeleteButton } from "@/components/admin/DeleteButton";
 import { DualTime } from "@/components/admin/DualTime";
 import { RepeatBadge } from "@/components/admin/RepeatBadge";
+import { ScreeningStatsCard } from "@/components/admin/ScreeningStatsCard";
 import { seedCustomStatusesFromUsage } from "@/lib/customStatusStore";
 import { deleteApplication, downloadApplicationsExcel, fetchApplications } from "@/lib/adminApi";
 import type { ApplicationListItem } from "@/lib/adminApi";
@@ -107,6 +108,8 @@ export function AdminDashboardPage() {
         </button>
       </div>
       {exportError && <p className="mb-4 text-sm text-rose-400">{exportError}</p>}
+
+      <ScreeningStatsCard />
 
       <div className="mb-5 flex flex-wrap gap-1.5 sm:mb-6 sm:gap-2">
         <FilterTab active={filter === "all"} onClick={() => setFilter("all")} label="Все" count={items?.length} />
