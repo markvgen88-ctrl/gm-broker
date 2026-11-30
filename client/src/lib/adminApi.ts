@@ -407,6 +407,8 @@ export interface ScreeningStats {
   total: number;
   last7Days: number;
   last30Days: number;
+  last6Months: number;
+  lastYear: number;
   /** С какой даты ведётся счёт (первый записанный отказ), ISO. null — отказов пока нет. */
   since: string | null;
   stopFactors: { label: string; count: number }[];

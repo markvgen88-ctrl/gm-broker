@@ -41,6 +41,8 @@ export interface ScreeningStats {
   total: number;
   last7Days: number;
   last30Days: number;
+  last6Months: number;
+  lastYear: number;
   /** Дата первого записанного отказа (счёт идёт с неё), ISO. null — отказов ещё не было. */
   since: string | null;
   stopFactors: ScreeningCount[];
@@ -77,10 +79,19 @@ async function topCounts(column: "stop_factors" | "reasons"): Promise<ScreeningC
 }
 
 export async function getScreeningStats(): Promise<ScreeningStats> {
-  const totals = await pool.query<{ total: string; d7: string; d30: string; since: Date | null }>(
+  const totals = await pool.query<{
+    total: string;
+    d7: string;
+    d30: string;
+    m6: string;
+    y1: string;
+    since: Date | null;
+  }>(
     `SELECT COUNT(*) AS total,
             COUNT(*) FILTER (WHERE created_at > now() - interval '7 days') AS d7,
             COUNT(*) FILTER (WHERE created_at > now() - interval '30 days') AS d30,
+            COUNT(*) FILTER (WHERE created_at > now() - interval '6 months') AS m6,
+            COUNT(*) FILTER (WHERE created_at > now() - interval '1 year') AS y1,
             MIN(created_at) AS since
      FROM screening_declines`
   );
@@ -94,6 +105,8 @@ export async function getScreeningStats(): Promise<ScreeningStats> {
     total: Number(row?.total ?? 0),
     last7Days: Number(row?.d7 ?? 0),
     last30Days: Number(row?.d30 ?? 0),
+    last6Months: Number(row?.m6 ?? 0),
+    lastYear: Number(row?.y1 ?? 0),
     since: row?.since ? new Date(row.since).toISOString() : null,
     stopFactors,
     reasons,
